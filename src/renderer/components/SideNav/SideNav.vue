@@ -98,6 +98,28 @@
         v-if="!hidePlaylists"
         class="navOption mobileShow"
         role="button"
+        to="/playlist/queue"
+        :title="$t('User Playlists.Queue')"
+      >
+        <div
+          class="thumbnailContainer"
+        >
+          <FontAwesomeIcon
+            :icon="['fas', 'list']"
+            class="navIcon"
+            :class="applyNavIconExpand"
+          />
+        </div>
+        <p
+          class="navLabel"
+        >
+          {{ $t("User Playlists.Queue") }}
+        </p>
+      </router-link>
+      <router-link
+        v-if="!hidePlaylists"
+        class="navOption mobileShow"
+        role="button"
         to="/userplaylists"
         :title="$t('Playlists')"
       >

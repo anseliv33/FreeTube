@@ -190,6 +190,13 @@
             @click="showRemoveVideosOnWatchPrompt = true"
           />
           <FtIconButton
+            v-if="isQueuePlaylist"
+            :title="$t('User Playlists.Clear Queue')"
+            :icon="['fas', 'trash']"
+            theme="destructive"
+            @click="clearQueue"
+          />
+          <FtIconButton
             v-if="deletePlaylistButtonVisible"
             :disabled="markedAsQuickBookmarkTarget"
             :title="!markedAsQuickBookmarkTarget ? $t('User Playlists.Delete Playlist') : playlistDeletionDisabledLabel"
@@ -470,6 +477,12 @@ const thumbnail = computed(() => {
 })
 
 const isUserPlaylist = computed(() => props.infoSource === 'user')
+const isQueuePlaylist = computed(() => props.id === 'queue')
+
+function clearQueue() {
+  store.dispatch('clearQueue')
+  showToast(t('User Playlists.SinglePlaylistView.Toast["Playlist has been updated."]'))
+}
 const videoPlaylistType = computed(() => isUserPlaylist.value ? 'user' : '')
 
 /** @type {import('vue').ComputedRef<boolean>} */
