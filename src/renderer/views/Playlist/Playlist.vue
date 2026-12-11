@@ -351,7 +351,7 @@ const searchQueryTextPresent = computed(() => {
   return typeof searchQueryText === 'string' && searchQueryText !== ''
 })
 
-const isUserPlaylistRequested = computed(() => route.query.playlistType === 'user')
+const isUserPlaylistRequested = computed(() => route.query.playlistType === 'user' || playlistId.value === 'queue')
 
 /** @type {import('vue').ComputedRef<string | undefined>} */
 const quickBookmarkPlaylistId = computed(() => store.getters.getQuickBookmarkTargetPlaylistId)

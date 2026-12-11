@@ -90,6 +90,16 @@
       >
         <FtIconButton
           v-if="showPlaylists"
+          :title="t('User Playlists.Add to Queue')"
+          :icon="['fas', 'list']"
+          class="addToQueueIcon"
+          :class="alwaysShowAddToPlaylistButton ? 'alwaysVisible' : ''"
+          :padding="playlistIconPadding"
+          :size="playlistIconSize"
+          @click="addToQueue"
+        />
+        <FtIconButton
+          v-if="showPlaylists"
           :title="t('User Playlists.Add to Playlist')"
           :icon="['fas', 'plus']"
           class="addToPlaylistIcon"
@@ -1184,6 +1194,24 @@ function moveVideoToTheTop() {
 
 function moveVideoToTheBottom() {
   emit('move-video-to-the-bottom', id.value, props.playlistItemId)
+}
+
+function addToQueue() {
+  const videoData = {
+    videoId: id.value,
+    title: title.value,
+    author: channelName.value,
+    authorId: channelId.value,
+    description: description.value,
+    viewCount: viewCount.value,
+    lengthSeconds: props.data.lengthSeconds,
+    published: published.value,
+    premiereDate: props.data.premiereDate,
+    premiereTimestamp: props.data.premiereTimestamp,
+  }
+
+  store.dispatch('addVideoToQueue', videoData)
+  showToast(t('User Playlists.Video added to queue'))
 }
 
 function togglePlaylistPrompt() {

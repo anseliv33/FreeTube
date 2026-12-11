@@ -60,6 +60,15 @@ function processNewPlayist(playlist) {
   }
 }
 
+const queuePlaylist = {
+  playlistName: 'Queue',
+  protected: true,
+  description: 'Queued videos to watch',
+  videos: [],
+  lastUpdatedAt: Date.now(),
+  _id: 'queue',
+}
+
 const state = {
   // Playlist loading takes time on app load (new windows)
   // This is necessary to let components to know when to start data loading
@@ -82,14 +91,19 @@ const state = {
       _id: 'watchLater',
     },
   ],
+  queuePlaylist: deepCopy(queuePlaylist),
 }
 
 const getters = {
   getPlaylistsReady: (state) => state.playlistsReady,
-  getAllPlaylists: (state) => state.playlists,
+  getAllPlaylists: (state) => [state.queuePlaylist, ...state.playlists],
   getPlaylist: (state) => (playlistId) => {
+    if (playlistId === 'queue') {
+      return state.queuePlaylist
+    }
     return state.playlists.find(playlist => playlist._id === playlistId)
   },
+  getQueuePlaylist: (state) => state.queuePlaylist,
   getQuickBookmarkPlaylist(state, getters) {
     const playlistId = getters.getQuickBookmarkTargetPlaylistId
 
@@ -178,6 +192,12 @@ const actions = {
 
       const lastUpdatedAt = Date.now()
 
+      if (_id === 'queue') {
+        payload.lastUpdatedAt = lastUpdatedAt
+        commit('addVideo', payload)
+        return
+      }
+
       await DBPlaylistHandlers.upsertVideoByPlaylistId(_id, lastUpdatedAt, videoData)
 
       payload.lastUpdatedAt = lastUpdatedAt
@@ -185,6 +205,17 @@ const actions = {
     } catch (errMessage) {
       console.error(errMessage)
     }
+  },
+
+  async addVideoToQueue({ dispatch }, videoData) {
+    await dispatch('addVideo', {
+      _id: 'queue',
+      videoData,
+    })
+  },
+
+  async clearQueue({ commit }) {
+    commit('clearQueue')
   },
 
   async addVideos({ commit }, payload) {
@@ -386,6 +417,11 @@ const actions = {
     try {
       await dispatch('unsetLastViewedPlaylists', [_id])
 
+      if (_id === 'queue') {
+        commit('removeAllVideos', _id)
+        return
+      }
+
       await DBPlaylistHandlers.deleteAllVideosByPlaylistId(_id)
       commit('removeAllVideos', _id)
     } catch (errMessage) {
@@ -423,6 +459,12 @@ const actions = {
 
       const lastUpdatedAt = Date.now()
 
+      if (_id === 'queue') {
+        payload.lastUpdatedAt = lastUpdatedAt
+        commit('removeVideo', payload)
+        return
+      }
+
       await DBPlaylistHandlers.deleteVideoIdByPlaylistId(_id, lastUpdatedAt, videoId, playlistItemId)
 
       payload.lastUpdatedAt = lastUpdatedAt
@@ -440,6 +482,12 @@ const actions = {
       await dispatch('unsetLastViewedPlaylistForVideos', { videoIds, lastViewedPlaylistId: _id })
 
       const lastUpdatedAt = Date.now()
+
+      if (_id === 'queue') {
+        payload.lastUpdatedAt = lastUpdatedAt
+        commit('removeVideos', payload)
+        return
+      }
 
       await DBPlaylistHandlers.deleteVideoIdsByPlaylistId(_id, lastUpdatedAt, playlistItemIds)
 
@@ -475,11 +523,20 @@ const mutations = {
   },
 
   addVideo(state, payload) {
-    const playlist = state.playlists.find(playlist => playlist._id === payload._id)
+    const playlist = payload._id === 'queue' ? state.queuePlaylist : state.playlists.find(playlist => playlist._id === payload._id)
     if (playlist) {
-      playlist.videos.push(payload.videoData)
+      const videoData = Object.assign({}, payload.videoData)
+      if (videoData.playlistItemId == null) {
+        videoData.playlistItemId = generateRandomUniqueId()
+      }
+      playlist.videos.push(videoData)
       playlist.lastUpdatedAt = payload.lastUpdatedAt
     }
+  },
+
+  clearQueue(state) {
+    state.queuePlaylist.videos = []
+    state.queuePlaylist.lastUpdatedAt = Date.now()
   },
 
   addVideos(state, payload) {
@@ -495,14 +552,14 @@ const mutations = {
   },
 
   removeAllVideos(state, playlistId) {
-    const playlist = state.playlists.find(playlist => playlist._id === playlistId)
+    const playlist = playlistId === 'queue' ? state.queuePlaylist : state.playlists.find(playlist => playlist._id === playlistId)
     if (playlist) {
       playlist.videos = []
     }
   },
 
   removeVideo(state, { _id, lastUpdatedAt, videoId, playlistItemId }) {
-    const playlist = state.playlists.find(playlist => playlist._id === _id)
+    const playlist = _id === 'queue' ? state.queuePlaylist : state.playlists.find(playlist => playlist._id === _id)
     if (playlist) {
       if (playlistItemId != null) {
         playlist.videos = playlist.videos.filter(video => video.playlistItemId !== playlistItemId)
@@ -515,7 +572,7 @@ const mutations = {
   },
 
   removeVideos(state, { _id, lastUpdatedAt, playlistItemIds }) {
-    const playlist = state.playlists.find(playlist => playlist._id === _id)
+    const playlist = _id === 'queue' ? state.queuePlaylist : state.playlists.find(playlist => playlist._id === _id)
     if (playlist) {
       playlist.videos = playlist.videos.filter(video => {
         const playlistItemIdMatches = playlistItemIds.includes(video.playlistItemId)

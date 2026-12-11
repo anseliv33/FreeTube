@@ -261,7 +261,7 @@ const backendFallback = computed(() => store.getters.getBackendFallback)
 /** @type {import('vue').ComputedRef<string>} */
 const currentInvidiousInstanceUrl = computed(() => store.getters.getCurrentInvidiousInstanceUrl)
 
-const isUserPlaylist = computed(() => props.playlistType === 'user')
+const isUserPlaylist = computed(() => props.playlistType === 'user' || props.playlistId === 'queue')
 
 /** @type {import('vue').ComputedRef<boolean>} */
 const userPlaylistsReady = computed(() => store.getters.getPlaylistsReady)
